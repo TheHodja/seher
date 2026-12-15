@@ -1,4 +1,6 @@
 // Kişiler, Takvim ve Ayarlar sekmeleri.
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,7 @@ import 'depo.dart';
 import 'dil.dart';
 import 'model.dart';
 import 'ortak.dart';
+import 'takvim_dosyasi.dart';
 import 'yardim.dart';
 import 'yerel.dart';
 
@@ -207,6 +210,19 @@ class TakvimEkrani extends StatelessWidget {
                     Expanded(child: Text(t('web_takvim'), style: TextStyle(color: r.yazi, fontSize: 14))),
                   ]),
                 ),
+              // Tarayıcı: Google hesabında uygulamanın kendi "seher" takvimine yazar.
+              if (kIsWeb)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t('gtk_ekle'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(t('gtk_ekle_a')),
+                  value: depo.takvimAcik,
+                  onChanged: (v) async {
+                    if (v) bildir(t('gtk_ekleniyor'));
+                    final m = await depo.takvimiAc(v);
+                    if (m != null) bildir(m);
+                  },
+                ),
               if (!kIsWeb)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -238,7 +254,6 @@ class TakvimEkrani extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => takvimSecici(context),
                 ),
-              if (!kIsWeb)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(t('bildirim_saati'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -246,6 +261,24 @@ class TakvimEkrani extends StatelessWidget {
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 onTap: () => _saatSec(context),
               ),
+              // Google Takvim kullanmayanlar (iPhone Takvim, Outlook...) için tek dosya.
+              if (kIsWeb)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t('ics_indir'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(t('ics_indir_a')),
+                  trailing: const Icon(Icons.download_outlined),
+                  onTap: () async {
+                    final bayt = utf8.encode(takvimDosyasi(depo));
+                    try {
+                      if (await Yerel.dosyaKaydet(null, 'seher-takvim.ics', 'text/calendar', bayt)) {
+                        bildir(t('kaydedildi'));
+                      }
+                    } on YerelHata catch (e) {
+                      bildir(e.mesaj);
+                    }
+                  },
+                ),
             ]),
           ),
           ...satirlar,

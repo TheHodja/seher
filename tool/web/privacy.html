@@ -50,6 +50,11 @@
   <h2>Calendar</h2>
   <p>If you turn it on, the Android app adds yearly birthday and memorial events to the phone calendar you choose.
   These events are created on your device and handled by your calendar provider.</p>
+  <p>In the browser version, if you turn on "Add to Google Calendar", seher asks for the
+  <code>calendar.app.created</code> permission. It creates one separate calendar named "seher" in your Google Calendar
+  and writes the yearly events only there; it cannot see or change your other calendars or events. Turning the option
+  off deletes the "seher" calendar. You can also download the events as an <code>.ics</code> file instead; that file
+  is created in your browser and is not sent anywhere.</p>
 
   <h2>Photos</h2>
   <p>Photos you choose for people are resized and stored inside your tree file. seher does not read other photos.</p>
@@ -78,7 +83,9 @@
     alınan bilgiler, Sınırlı Kullanım şartları dahil Google API Hizmetleri Kullanıcı Verileri Politikası'na uygun olarak
     yalnızca ağacını sana göstermek ve kaydetmek için kullanılır.</p>
     <p>Takvimi açarsan Android uygulaması doğum ve anma günlerini seçtiğin takvime her yıl tekrar eden etkinlik olarak
-    ekler. Kişilere eklediğin fotoğraflar küçültülüp ağaç dosyasının içine kaydedilir.</p>
+    ekler. Tarayıcı sürümünde "Google Takvim'e ekle"yi açarsan seher yalnızca <code>calendar.app.created</code> iznini
+    ister: Google Takvim'inde "seher" adlı ayrı bir takvim açar ve etkinlikleri yalnızca oraya yazar; diğer
+    takvimlerini göremez ve değiştiremez. Seçeneği kapatınca "seher" takvimi silinir. Kişilere eklediğin fotoğraflar küçültülüp ağaç dosyasının içine kaydedilir.</p>
     <p>Paylaşmak isteğe bağlıdır; ağaç yalnızca dosyasını Drive'da biriyle paylaştığında paylaşılır. Reklam, analiz ve
     izleme yoktur.</p>
   </section>

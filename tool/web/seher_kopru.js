@@ -4,20 +4,40 @@
 (function () {
   'use strict';
   var A = window.seherAyar || {};
-  var KAPSAM = 'https://www.googleapis.com/auth/drive.file';
+  var DRIVE = 'https://www.googleapis.com/auth/drive.file';
+  var TAKVIM = 'https://www.googleapis.com/auth/calendar.app.created';
   var API = 'https://www.googleapis.com/drive/v3/files/';
+  var TAKVIM_API = 'https://www.googleapis.com/calendar/v3/';
   var YUKLE = 'https://www.googleapis.com/upload/drive/v3/files';
   var JETON_ANAHTAR = 'seher_jeton';
 
   var jeton = null;
   var bitis = 0;
+  var jetonKapsam = '';
   try {
     var kayitli = JSON.parse(localStorage.getItem(JETON_ANAHTAR) || 'null');
     if (kayitli && kayitli[1] > Date.now() + 60000) {
       jeton = kayitli[0];
       bitis = kayitli[1];
+      jetonKapsam = kayitli[2] || DRIVE;
     }
   } catch (e) {}
+
+  // Takvim izni bir kez istendiyse, yenilenen her oturumda Drive izniyle birlikte istenir.
+  function takvimIstendi() {
+    try { return localStorage.getItem('seher_takvim_izni') === '1'; } catch (e) { return false; }
+  }
+
+  function istenenKapsam(gerekli) {
+    var k = [DRIVE];
+    if (takvimIstendi() || gerekli.indexOf(TAKVIM) >= 0) k.push(TAKVIM);
+    return k.join(' ');
+  }
+
+  function kapsiyor(gerekli) {
+    var var_ = ' ' + jetonKapsam + ' ';
+    return gerekli.split(' ').every(function (s) { return var_.indexOf(' ' + s + ' ') >= 0; });
+  }
 
   function sonuc(deger, hata) {
     return { deger: deger === undefined || deger === null ? null : String(deger), hata: hata || null };
@@ -76,22 +96,26 @@
     return !u || u.isActive;
   }
 
-  function jetonAl() {
+  function jetonAl(gerekli) {
+    gerekli = gerekli || DRIVE;
     if (!ayarVar()) return Promise.reject('ayar');
-    if (jeton && Date.now() < bitis - 60000) return Promise.resolve(jeton);
+    if (jeton && Date.now() < bitis - 60000 && kapsiyor(gerekli)) return Promise.resolve(jeton);
     // Google penceresi yalnızca kullanıcı bir şeye dokunduğunda açılabilir.
     if (!etkilesimVar()) return Promise.reject('giris');
     return gisHazir().then(function () {
       return new Promise(function (ok, ret) {
         var istemci = google.accounts.oauth2.initTokenClient({
           client_id: A.istemci,
-          scope: KAPSAM,
+          scope: istenenKapsam(gerekli),
           callback: function (y) {
             if (y && y.access_token) {
               jeton = y.access_token;
               bitis = Date.now() + (Number(y.expires_in) || 3600) * 1000;
-              try { localStorage.setItem(JETON_ANAHTAR, JSON.stringify([jeton, bitis])); } catch (e) {}
-              ok(jeton);
+              jetonKapsam = y.scope || DRIVE;
+              try { localStorage.setItem(JETON_ANAHTAR, JSON.stringify([jeton, bitis, jetonKapsam])); } catch (e) {}
+              // Kullanıcı izin ekranında bir izni kaldırmış olabilir.
+              if (kapsiyor(gerekli)) ok(jeton);
+              else ret('izin');
             } else {
               ret('giris');
             }
@@ -108,11 +132,12 @@
   function jetonuUnut() {
     jeton = null;
     bitis = 0;
+    jetonKapsam = '';
     try { localStorage.removeItem(JETON_ANAHTAR); } catch (e) {}
   }
 
-  function istek(adres, secenek, hataKodu) {
-    return jetonAl().then(function (j) {
+  function istek(adres, secenek, hataKodu, gerekli) {
+    return jetonAl(gerekli).then(function (j) {
       var s = secenek || {};
       var basliklar = Object.assign({ Authorization: 'Bearer ' + j }, s.headers || {});
       return fetch(adres, Object.assign({}, s, { headers: basliklar })).catch(function () {
@@ -123,7 +148,7 @@
         jetonuUnut();
         throw 'giris';
       }
-      if (y.status === 404) throw 'yok';
+      if (y.status === 404 || y.status === 410) throw 'yok';
       if (!y.ok) throw hataKodu || 'ag';
       return y;
     });
@@ -201,6 +226,118 @@
       return istek(API + kimlik(uri) + '?fields=name&supportsAllDrives=true', {}, 'oku')
         .then(function (y) { return y.json(); })
         .then(function (j) { return j.name || null; });
+    });
+  }
+
+  // ---------------- Google Takvim: uygulamanın kendi "seher" takvimi ----------------
+  function saatDilimi() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul'; } catch (e) { return 'Europe/Istanbul'; }
+  }
+
+  function json(adres, yontem, govde) {
+    return istek(adres, {
+      method: yontem,
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: govde === undefined ? undefined : JSON.stringify(govde),
+    }, 'yaz', TAKVIM);
+  }
+
+  function takvimKimligi() {
+    var id = yerelOku('gtakvim');
+    if (id) return Promise.resolve(id);
+    return json(TAKVIM_API + 'calendars', 'POST', { summary: 'seher', timeZone: saatDilimi() })
+      .then(function (y) { return y.json(); })
+      .then(function (j) {
+        yerelYaz('gtakvim', j.id);
+        return j.id;
+      });
+  }
+
+  // Etkinlik kimliği kişiden ve türden türetilir; böylece aynı gün iki kez yazılmaz.
+  function etkinlikKimligi(anahtar) {
+    var b = new TextEncoder().encode(String(anahtar));
+    var h = 'seher';
+    for (var i = 0; i < b.length; i++) h += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return h;
+  }
+
+  function takvimHazirla() {
+    return sar(function () {
+      try { localStorage.setItem('seher_takvim_izni', '1'); } catch (e) {}
+      return jetonAl(DRIVE + ' ' + TAKVIM)
+        .then(function () { return takvimKimligi(); })
+        .then(function () { return 'true'; })
+        .catch(function (e) {
+          if (!yerelOku('gtakvim')) {
+            try { localStorage.removeItem('seher_takvim_izni'); } catch (x) {}
+          }
+          throw e;
+        });
+    });
+  }
+
+  function etkinlikYaz(takvim, govde) {
+    var adres = TAKVIM_API + 'calendars/' + encodeURIComponent(takvim) + '/events';
+    return json(adres + '/' + govde.id, 'PUT', govde).catch(function (e) {
+      if (e !== 'yok') throw e;
+      return json(adres, 'POST', govde);
+    });
+  }
+
+  function takvimYaz(anahtar, baslik, aciklama, baslangic, kural) {
+    return sar(function () {
+      var bas = new Date(Number(baslangic));
+      var son = new Date(Number(baslangic) + 15 * 60000);
+      var dilim = saatDilimi();
+      var govde = {
+        id: etkinlikKimligi(anahtar),
+        summary: baslik,
+        description: aciklama,
+        start: { dateTime: bas.toISOString(), timeZone: dilim },
+        end: { dateTime: son.toISOString(), timeZone: dilim },
+        recurrence: ['RRULE:' + kural],
+        reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] },
+        transparency: 'transparent',
+        status: 'confirmed',
+      };
+      return takvimKimligi().then(function (t) {
+        return etkinlikYaz(t, govde).catch(function (e) {
+          if (e !== 'yok') throw e;
+          // Takvim Google'da silinmiş: yenisini açıp bir kez daha dene.
+          try { localStorage.removeItem('seher_gtakvim'); } catch (x) {}
+          return takvimKimligi().then(function (t2) { return etkinlikYaz(t2, govde); });
+        });
+      }).then(function () { return 'true'; });
+    });
+  }
+
+  function takvimSil(anahtar) {
+    return sar(function () {
+      var t = yerelOku('gtakvim');
+      if (!t) return 'true';
+      var adres = TAKVIM_API + 'calendars/' + encodeURIComponent(t) + '/events/' + etkinlikKimligi(anahtar);
+      return json(adres, 'DELETE').then(function () { return 'true'; }, function (e) {
+        if (e === 'yok') return 'true';
+        throw e;
+      });
+    });
+  }
+
+  function takvimKapat() {
+    return sar(function () {
+      var t = yerelOku('gtakvim');
+      var bitir = function () {
+        try {
+          localStorage.removeItem('seher_gtakvim');
+          localStorage.removeItem('seher_takvim_izni');
+        } catch (x) {}
+        return 'true';
+      };
+      if (!t) return bitir();
+      return json(TAKVIM_API + 'calendars/' + encodeURIComponent(t), 'DELETE').then(bitir, function (e) {
+        if (e === 'yok') return bitir();
+        throw e;
+      });
     });
   }
 
@@ -301,5 +438,9 @@
     dosyaPaylas: dosyaPaylas,
     dosyaGoster: dosyaGoster,
     adresAc: adresAc,
+    takvimHazirla: takvimHazirla,
+    takvimYaz: takvimYaz,
+    takvimSil: takvimSil,
+    takvimKapat: takvimKapat,
   };
 })();

@@ -23,3 +23,8 @@ Future<String?> indir(Uint8List bayt, String ad, String tur) async => _yok();
 Future<String?> dosyaPaylas(Uint8List bayt, String ad, String tur) async => _yok();
 bool dosyaGoster(Uint8List bayt, String tur) => _yok();
 bool adresAc(String adres) => _yok();
+Future<String?> takvimHazirla() async => _yok();
+Future<String?> takvimYaz(String anahtar, String baslik, String aciklama, int baslangic, String kural) async =>
+    _yok();
+Future<String?> takvimSil(String anahtar) async => _yok();
+Future<String?> takvimKapat() async => _yok();

@@ -28,6 +28,7 @@ class Yerel {
         'oku': 'hata_oku',
         'yaz': 'hata_yaz',
         'yok': 'hata_oku',
+        'izin': 'gtk_izin_yok',
       };
       final giris = e.kod == 'giris' || e.kod == 'popup';
       throw YerelHata(t(kodlar[e.kod] ?? 'hata_baglanti'), giris ? 'giris' : e.kod);
@@ -121,8 +122,9 @@ class Yerel {
     return (await _cagir<bool>('driveAc')) ?? false;
   }
 
+  /// Telefonda takvim izni; tarayıcıda Google Takvim izni ve uygulamanın "seher" takvimi.
   static Future<bool> takvimIzni() async {
-    if (kIsWeb) return false;
+    if (kIsWeb) return (await _web(() => w.takvimHazirla())) == 'true';
     return (await _cagir<bool>('takvimIzni')) ?? false;
   }
 
@@ -137,12 +139,19 @@ class Yerel {
   static Future<int?> takvimYaz({
     int? id,
     int? takvim,
+    String? anahtar,
     required String baslik,
     required String aciklama,
     required int baslangic,
     required String kural,
-  }) =>
-      kIsWeb ? Future.value(null) : _cagir<int>('takvimYaz', {
+  }) async {
+    if (kIsWeb) {
+      // Tarayıcıda etkinlik kimliği kişiden türetilir; 1 yalnızca "yazıldı" demek.
+      if (anahtar == null) return null;
+      await _web(() => w.takvimYaz(anahtar, baslik, aciklama, baslangic, kural));
+      return 1;
+    }
+    return _cagir<int>('takvimYaz', {
         'id': id,
         'takvim': takvim,
         'baslik': baslik,
@@ -150,9 +159,18 @@ class Yerel {
         'baslangic': baslangic,
         'kural': kural,
       });
+  }
 
-  static Future<void> takvimSil(int id) async {
-    if (kIsWeb) return;
+  /// Tarayıcıda: uygulamanın Google'daki "seher" takvimini bütünüyle siler.
+  static Future<void> webTakvimKapat() async {
+    await _web(() => w.takvimKapat());
+  }
+
+  static Future<void> takvimSil(int id, {String? anahtar}) async {
+    if (kIsWeb) {
+      if (anahtar != null) await _web(() => w.takvimSil(anahtar));
+      return;
+    }
     await _cagir<bool>('takvimSil', {'id': id});
   }
 }

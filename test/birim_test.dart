@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:soyagaci/depo.dart';
+import 'package:soyagaci/takvim_dosyasi.dart';
 import 'package:soyagaci/dil.dart';
 import 'package:soyagaci/disa_aktar.dart';
 import 'package:soyagaci/yerlesim.dart';
@@ -107,6 +110,22 @@ void main() {
     expect(d.containsKey('p_baskasi'), isFalse);
     // Aynı cinsiyetten "eş" yanlış role yazılmaz.
     expect(depo.ortakCocuklariBagla('p_ben', kisi('p_x', 'E'), <String, Kisi>{}), isEmpty);
+  });
+
+  test('takvim dosyası (.ics): her yıl tekrar, 29 Şubat, satır uzunluğu', () {
+    depo.agac = AgacDosyasi();
+    depo.agac.kisiler['p_uzun'] = Kisi('p_uzun')
+      ..ad = 'Şükriye Gülümser Çağlayan Özdemiroğlu'
+      ..soyad = 'Karadenizlioğulları'
+      ..dogum = Tarih(gun: 29, ay: 2, yil: 1992);
+    final ics = takvimDosyasi(depo);
+    expect(ics, startsWith('BEGIN:VCALENDAR\r\n'));
+    expect(ics, endsWith('END:VCALENDAR\r\n'));
+    expect(ics, contains('RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1'));
+    expect(ics, contains('UID:seher-p_uzun-dg@thehodja.github.io'));
+    for (final satir in ics.split('\r\n')) {
+      expect(utf8.encode(satir).length, lessThanOrEqualTo(75), reason: satir);
+    }
   });
 
   group('dışa aktarma yerleşimi', () {

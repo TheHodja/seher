@@ -685,7 +685,12 @@ class Depo extends ChangeNotifier {
   Future<String?> takvimiAc(bool v) async {
     if (!v) {
       takvimAcik = false;
-      for (final id in takvimIdleri.values) {
+      if (kIsWeb) {
+        try {
+          await Yerel.webTakvimKapat();
+        } catch (_) {}
+      }
+      for (final id in kIsWeb ? const <int>[] : takvimIdleri.values) {
         try {
           await Yerel.takvimSil(id);
         } catch (_) {}
@@ -698,7 +703,7 @@ class Depo extends ChangeNotifier {
     }
     try {
       final ok = await Yerel.takvimIzni();
-      if (!ok) return t('tk_izin_yok');
+      if (!ok) return t(kIsWeb ? 'gtk_izin_yok' : 'tk_izin_yok');
     } on YerelHata catch (e) {
       return e.mesaj;
     }
@@ -706,7 +711,7 @@ class Depo extends ChangeNotifier {
     await _cihazKaydet();
     notifyListeners();
     await takvimGuncelle();
-    return t('tk_eklendi');
+    return t(kIsWeb ? 'gtk_eklendi' : 'tk_eklendi');
   }
 
   Future<List<TakvimBilgi>> takvimleriGetir() async {
@@ -774,6 +779,7 @@ class Depo extends ChangeNotifier {
           final id = await Yerel.takvimYaz(
               id: takvimIdleri[e.key],
               takvim: takvimId,
+              anahtar: e.key,
               baslik: o.baslik,
               aciklama: aciklama,
               baslangic: t.millisecondsSinceEpoch,
@@ -787,7 +793,7 @@ class Depo extends ChangeNotifier {
       for (final k in takvimIdleri.keys.toList()) {
         if (!istenen.containsKey(k)) {
           try {
-            await Yerel.takvimSil(takvimIdleri[k]!);
+            await Yerel.takvimSil(takvimIdleri[k]!, anahtar: k);
           } catch (_) {}
           takvimIdleri.remove(k);
           takvimImzalari.remove(k);

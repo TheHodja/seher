@@ -26,6 +26,11 @@ extension type _Kopru._(JSObject _) implements JSObject {
   external JSPromise<_Sonuc> dosyaPaylas(JSUint8Array bayt, JSString ad, JSString tur);
   external JSBoolean dosyaGoster(JSUint8Array bayt, JSString tur);
   external JSBoolean adresAc(JSString adres);
+  external JSPromise<_Sonuc> takvimHazirla();
+  external JSPromise<_Sonuc> takvimYaz(
+      JSString anahtar, JSString baslik, JSString aciklama, JSNumber baslangic, JSString kural);
+  external JSPromise<_Sonuc> takvimSil(JSString anahtar);
+  external JSPromise<_Sonuc> takvimKapat();
 }
 
 extension type _Sonuc._(JSObject _) implements JSObject {
@@ -60,3 +65,8 @@ Future<String?> dosyaPaylas(Uint8List bayt, String ad, String tur) =>
     _bekle(_k.dosyaPaylas(bayt.toJS, ad.toJS, tur.toJS));
 bool dosyaGoster(Uint8List bayt, String tur) => _k.dosyaGoster(bayt.toJS, tur.toJS).toDart;
 bool adresAc(String adres) => _k.adresAc(adres.toJS).toDart;
+Future<String?> takvimHazirla() => _bekle(_k.takvimHazirla());
+Future<String?> takvimYaz(String anahtar, String baslik, String aciklama, int baslangic, String kural) =>
+    _bekle(_k.takvimYaz(anahtar.toJS, baslik.toJS, aciklama.toJS, baslangic.toDouble().toJS, kural.toJS));
+Future<String?> takvimSil(String anahtar) => _bekle(_k.takvimSil(anahtar.toJS));
+Future<String?> takvimKapat() => _bekle(_k.takvimKapat());
