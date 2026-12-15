@@ -1,0 +1,34 @@
+name: soyagaci
+description: "seher — calendar-integrated family tree app."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  path_provider: ^2.1.4
+  image_picker: ^1.1.2
+  pdf: ^3.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/ikon.png
+    - assets/fonts/
+  fonts:
+    - family: DejaVuCondensed
+      fonts:
+        - asset: assets/fonts/DejaVuSansCondensed.ttf
+        - asset: assets/fonts/DejaVuSansCondensed-Bold.ttf
+          weight: 700
+

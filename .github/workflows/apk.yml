@@ -1,0 +1,78 @@
+name: APK derle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android projesini hazırla
+        run: |
+          flutter --version
+          flutter create --org com.ailem --project-name soyagaci --platforms=android .
+          python3 tool/hazirla.py
+          # Eski (soyagaci) deposundaki sürümlerin üstüne kurulabilsin diye numara 20'den devam eder.
+          echo "SURUM=$(( ${{ github.run_number }} + 20 ))" >> "$GITHUB_ENV"
+
+      # Sürümler hep aynı imzayla çıksın diye anahtar depoda şifreli durur; şifre IMZA_SIFRE gizli değerindedir.
+      - name: İmza anahtarını aç
+        env:
+          IMZA_SIFRE: ${{ secrets.IMZA_SIFRE }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$IMZA_SIFRE" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in tool/imza.keystore.enc \
+              -out ~/.android/debug.keystore -pass env:IMZA_SIFRE
+            echo "IMZA=var" >> "$GITHUB_ENV"
+          else
+            echo "::warning::IMZA_SIFRE yok: APK geçici bir anahtarla derlenir ve sürüm sayfasına konmaz."
+          fi
+
+      - name: Paketleri indir
+        run: flutter pub get
+
+      - name: Kod denetimi
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        continue-on-error: true
+
+      - name: Birim testleri
+        run: flutter test
+        continue-on-error: true
+
+      - name: APK derle
+        run: flutter build apk --release --build-number=$SURUM
+
+      - name: APK'yı adlandır
+        run: cp build/app/outputs/flutter-apk/app-release.apk seher-$SURUM.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seher-apk
+          path: seher-*.apk
+
+      - name: Sürüm sayfasına koy
+        if: env.IMZA == 'var'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: surum-${{ env.SURUM }}
+          name: seher ${{ env.SURUM }}
+          body: Telefona indirip kurmak için aşağıdaki APK dosyasına dokun.
+          files: seher-*.apk

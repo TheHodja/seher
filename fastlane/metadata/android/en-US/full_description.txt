@@ -1,0 +1,24 @@
+seher is a family tree app that keeps your family's special days in your phone's calendar.
+
+<b>Build your family tree</b>
+• Add parents, spouses and children in a few taps and browse your family on a zoomable tree.
+• Save first name, surname and maiden name, dates of birth and death, place of birth and a photo for each person.
+• Choose how a woman's surname is shown: maiden name, married name or both.
+• Partial dates are fine. If you only know the year, enter just the year.
+
+<b>Never miss a birthday</b>
+• Birthdays and memorial days go into the phone calendar you choose, as yearly events.
+• You get a notification on the day, at the time you set.
+
+<b>Your data stays yours</b>
+• No account and no server. Your tree is a single file in your own cloud storage, such as Google Drive.
+• Switch phones and pick up right where you left off.
+
+<b>Build it together (optional)</b>
+• Invite relatives to the same tree so they can add their side of the family.
+• If someone wants to change a person you added, the change comes to you for approval.
+
+<b>Print and share</b>
+• Export one person's ancestors and descendants, or your whole family, as a PDF or PNG image.
+
+Available in 20 languages, including English, Turkish, German, French, Spanish, Arabic and Russian.

@@ -1,0 +1,17 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+pubspec.lock
+*.iml
+.idea/
+.vscode/
+# Android ve iOS klasörleri derleme sırasında üretilir (tool/hazirla.py)
+/android/
+/ios/
+/web/
+# İmza anahtarı yalnızca şifreli hâliyle tutulur
+*.keystore
+*.jks
