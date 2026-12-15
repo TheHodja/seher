@@ -1,7 +1,7 @@
 // Google Cloud'daki "seher" projesinin herkese açık kimlikleri (gizli değildir).
 // istemci: OAuth istemci kimliği · anahtar: Picker için API anahtarı · uygulama: proje numarası
 window.seherAyar = {
-  istemci: '',
+  istemci: '586593607118-ccbi9e5ak1eumrl47a4i5bkctoln6ht7.apps.googleusercontent.com',
   anahtar: '',
-  uygulama: '',
+  uygulama: '586593607118',
 };

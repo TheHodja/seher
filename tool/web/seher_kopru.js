@@ -66,8 +66,9 @@
     return pickerSoz;
   }
 
+  // Giriş için istemci kimliği yeter; Drive'dan dosya seçmek için API anahtarı da gerekir.
   function ayarVar() {
-    return !!(A.istemci && A.anahtar && A.uygulama);
+    return !!A.istemci;
   }
 
   function etkilesimVar() {
@@ -150,6 +151,7 @@
 
   function dosyaAc(dil) {
     return sar(function () {
+      if (!A.anahtar || !A.uygulama) throw 'ayar';
       return Promise.all([jetonAl(), pickerHazir()]).then(function (r) {
         var j = r[0];
         return new Promise(function (ok) {
