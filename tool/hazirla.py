@@ -50,6 +50,7 @@ def web():
     shutil.copy('tool/web/seher_kopru.js', 'web/seher_kopru.js')
     shutil.copy('tool/web/ayar.js', 'web/ayar.js')
     shutil.copy('tool/web/favicon.png', 'web/favicon.png')
+    shutil.copy('tool/web/privacy.html', 'web/privacy.html')
     shutil.copytree('tool/web/icons', 'web/icons', dirs_exist_ok=True)
 
     yol = 'web/index.html'
