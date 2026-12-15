@@ -179,6 +179,21 @@ void main() {
       expect(y.cizgiler, isNotEmpty);
     });
 
+    test('kutu yazısı: yaşayanda doğum, vefat edende aralık; haç simgesi yok', () {
+      final canli = Kisi('p_c')
+        ..ad = 'Ali'
+        ..dogum = Tarih(gun: 8, ay: 6, yil: 1933);
+      expect(kutuMetni(canli)[1], '8.6.1933');
+      final olu = Kisi('p_o')
+        ..ad = 'Ayşe'
+        ..dogum = Tarih(yil: 1889)
+        ..vefat = true
+        ..vefatTarihi = Tarih(gun: 12, ay: 3, yil: 1960);
+      expect(kutuMetni(olu)[1], '1889 – 12.3.1960');
+      expect(kutuMetni(Kisi('p_x')..vefat = true)[1], '? – ?');
+      expect(kutuMetni(olu).join(), isNot(contains('†')));
+    });
+
     test('dosya adı sade', () {
       expect(sadeAd('Ayşe Gül-Çağlar'), 'ayse-gul-caglar');
       expect(sadeAd('***'), 'kisi');

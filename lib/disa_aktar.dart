@@ -33,12 +33,14 @@ int _serit(Kisi k) => k.cinsiyet == 'K'
 
 String _tarih(Tarih t) => [t.gun, t.ay, t.yil].whereType<int>().join('.');
 
-/// Kutudaki üç satır: ad, doğum/ölüm, doğum yeri.
+/// Kutudaki üç satır: ad, tarihler, doğum yeri.
+/// Yaşayanlarda yalnızca doğum tarihi; vefat edenlerde "doğum – vefat" aralığı (dini simge kullanılmaz).
 List<String> kutuMetni(Kisi k) {
   final dg = _tarih(k.dogum);
-  final parca = [if (dg.isNotEmpty) '* $dg', if (k.vefat) '† ${_tarih(k.vefatTarihi).isEmpty ? '?' : _tarih(k.vefatTarihi)}'];
+  final vf = _tarih(k.vefatTarihi);
+  final tarih = k.vefat ? '${dg.isEmpty ? '?' : dg} – ${vf.isEmpty ? '?' : vf}' : dg;
   final yer = [k.ilce.isNotEmpty ? k.ilce : k.koy, k.il].where((x) => x.isNotEmpty).join(', ');
-  return [k.tamAd, parca.join('   '), yer];
+  return [k.tamAd, tarih, yer];
 }
 
 // ---------------- PNG ----------------
