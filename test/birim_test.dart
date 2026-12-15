@@ -118,7 +118,21 @@ void main() {
       ..ad = 'Şükriye Gülümser Çağlayan Özdemiroğlu'
       ..soyad = 'Karadenizlioğulları'
       ..dogum = Tarih(gun: 29, ay: 2, yil: 1992);
+    // Hatırlatması kapalı olanlar dosyaya hiç girmez.
+    depo.agac.kisiler['p_kapali'] = Kisi('p_kapali')
+      ..ad = 'Gizli'
+      ..dogum = Tarih(gun: 3, ay: 4, yil: 1950)
+      ..hatirlat = false;
+    depo.agac.kisiler['p_vefat'] = Kisi('p_vefat')
+      ..ad = 'Anma'
+      ..vefat = true
+      ..vefatTarihi = Tarih(gun: 5, ay: 6, yil: 2000)
+      ..anmaHatirlat = false;
     final ics = takvimDosyasi(depo);
+    expect(ics, isNot(contains('p_kapali')));
+    expect(ics, isNot(contains('Gizli')));
+    expect(ics, isNot(contains('p_vefat')));
+    expect('BEGIN:VEVENT'.allMatches(ics).length, 1);
     expect(ics, startsWith('BEGIN:VCALENDAR\r\n'));
     expect(ics, endsWith('END:VCALENDAR\r\n'));
     expect(ics, contains('RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1'));
